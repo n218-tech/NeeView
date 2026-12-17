@@ -20,6 +20,7 @@ namespace NeeView
         private readonly BookshelfFolderList _model;
         private Dictionary<FolderOrder, string> _folderOrderList = AliasNameExtensions.GetAliasNameDictionary<FolderOrder>();
         private double _dpi = 1.0;
+        private SearchBoxModel? _attachedSearchBoxModel;
 
 
         public FolderListViewModel(BookshelfFolderList model)
@@ -36,7 +37,14 @@ namespace NeeView
                 (s, e) => AppDispatcher.Invoke(() => Model_CollectionChanged(s, e));
 
             _model.SubscribePropertyChanged(nameof(_model.SearchBoxModel),
-                (s, e) => OnPropertyChanged(nameof(SearchBoxModel)));
+                (s, e) =>
+                {
+                    OnPropertyChanged(nameof(SearchBoxModel));
+                    OnPropertyChanged(nameof(IsUnreadOnly));
+                    AttachSearchBoxModel();
+                });
+
+            AttachSearchBoxModel();
 
             MoreMenuDescription = new FolderListMoreMenuDescription(this);
         }
@@ -49,6 +57,53 @@ namespace NeeView
         public BookshelfFolderList Model => _model;
 
         public SearchBoxModel? SearchBoxModel => _model.SearchBoxModel;
+
+        /// <summary>
+        /// 未読（履歴に残っていないブック）のみを表示するフィルター
+        /// </summary>
+        public bool IsUnreadOnly
+        {
+            get { return UnreadSearchKeyword.Contains(SearchBoxModel?.FixedKeyword); }
+            set
+            {
+                if (SearchBoxModel is null || IsUnreadOnly == value) return;
+
+                SearchBoxModel.Keyword = UnreadSearchKeyword.Set(SearchBoxModel.FixedKeyword, value);
+
+                // インクリメンタルサーチが無効な場合でもフィルターを即時反映する
+                if (!SearchBoxModel.IsIncrementalSearchEnabled)
+                {
+                    _model.RequestSearchPlace(true);
+                }
+
+                OnPropertyChanged(nameof(IsUnreadOnly));
+            }
+        }
+
+        private void AttachSearchBoxModel()
+        {
+            if (_attachedSearchBoxModel == SearchBoxModel) return;
+
+            if (_attachedSearchBoxModel is not null)
+            {
+                _attachedSearchBoxModel.PropertyChanged -= SearchBoxModel_PropertyChanged;
+            }
+
+            _attachedSearchBoxModel = SearchBoxModel;
+
+            if (_attachedSearchBoxModel is not null)
+            {
+                _attachedSearchBoxModel.PropertyChanged += SearchBoxModel_PropertyChanged;
+            }
+        }
+
+        private void SearchBoxModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(SearchBoxModel.Keyword) or nameof(SearchBoxModel.FixedKeyword))
+            {
+                OnPropertyChanged(nameof(IsUnreadOnly));
+            }
+        }
 
 
         /// <summary>
@@ -235,6 +290,7 @@ namespace NeeView
                     var subItem = new MenuItem() { Header = TextResources.GetString("Bookshelf.MoreMenu.SearchOptions") };
                     //subItem.Items.Add(CreateCheckMenuItem(TextResources.GetString("Bookshelf.MoreMenu.SearchIncremental"), new Binding(nameof(SystemConfig.IsIncrementalSearchEnabled)) { Source = Config.Current.System }));
                     subItem.Items.Add(CreateCheckMenuItem(TextResources.GetString("Bookshelf.MoreMenu.SearchIncludeSubdirectories"), new Binding(nameof(BookshelfConfig.IsSearchIncludeSubdirectories)) { Source = Config.Current.Bookshelf }));
+                    subItem.Items.Add(CreateCheckMenuItem(TextResources.GetString("Bookshelf.MoreMenu.SearchUnreadOnly"), new Binding(nameof(IsUnreadOnly)) { Source = _vm, Mode = BindingMode.TwoWay }));
                     items.Add(subItem);
                 }
 

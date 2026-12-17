@@ -244,7 +244,7 @@ namespace NeeView
         // Alias: Property Options
         private static string CreatePropertyAliasTable(SearchContext searchContext)
         {
-            var options = new string[] { "/text", "/date", "/size", "/bookmark", "/history", "/playlist", "/title", "/subject", "/rating", "/tags", "/comments" };
+            var options = new string[] { "/text", "/date", "/size", "/bookmark", "/history", "/unread", "/playlist", "/title", "/subject", "/rating", "/tags", "/comments" };
 
             var node = new TagNode("table");
 
