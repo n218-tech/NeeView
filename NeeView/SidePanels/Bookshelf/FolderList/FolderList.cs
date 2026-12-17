@@ -112,6 +112,10 @@ namespace NeeView
                     (s, e) => CancelMoveCruiseFolder()));
             }
 
+            // フィンガープリント照合の確定後に既読マークと検索結果を更新する
+            _disposables.Add(BookHistoryCollection.Current.SubscribeReadStateChanged(
+                BookHistoryCollection_ReadStateChanged));
+
             if (isOverlayEnabled)
             {
                 _disposables.Add(BookHub.Current.SubscribeBookmarkChanged((s, e) =>
@@ -333,6 +337,23 @@ namespace NeeView
                     }
                     break;
             }
+        }
+
+        private void BookHistoryCollection_ReadStateChanged(object? sender, string path)
+        {
+            if (_disposedValue) return;
+            AppDispatcher.Invoke(() =>
+            {
+                RefreshIcon(new QueryPath(path));
+
+                // 既読条件を含む検索中なら結果を再評価する
+                var keyword = _searchBoxModel?.FixedKeyword ?? "";
+                if (keyword.Contains("/unread", StringComparison.OrdinalIgnoreCase)
+                    || keyword.Contains("history", StringComparison.OrdinalIgnoreCase))
+                {
+                    RequestSearchPlace(true);
+                }
+            });
         }
 
         private void RaiseCollectionChanged()

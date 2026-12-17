@@ -10,7 +10,10 @@ public static class PathTools
     {
         if (s is null) return "";
 
-        var invalidChars = System.IO.Path.GetInvalidFileNameChars();
+        // Linuxでは '<' 等がファイル名として有効なため、RoslynのhintName制約に合わせて明示的に除去する
+        var invalidChars = System.IO.Path.GetInvalidFileNameChars()
+            .Concat(new[] { '<', '>', ':', '"', '|', '?', '*' })
+            .ToArray();
         return string.Concat(s.Select(c => invalidChars.Contains(c) ? '_' : c));
     }
 }

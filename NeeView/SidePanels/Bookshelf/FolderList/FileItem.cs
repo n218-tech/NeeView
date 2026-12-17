@@ -29,7 +29,7 @@ namespace NeeView
 
         public bool IsBookmark => BookmarkCollection.Current.Contains(Path);
 
-        public bool IsHistory => BookHistoryCollection.Current.Contains(Path);
+        public bool IsHistory => BookHistoryCollection.Current.IsRead(Path);
 
 
         public SearchValue GetValue(SearchPropertyProfile profile, string? parameter, CancellationToken token)

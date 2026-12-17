@@ -19,6 +19,8 @@ namespace NeeView
         private string _path;
         private BookMementoUnit? _unit;
         private DateTime _lastAccessTime;
+        private string? _fingerprint;
+        private int _pageCount;
 
 
         public BookHistory() : this("", default)
@@ -55,6 +57,24 @@ namespace NeeView
         {
             get { return _lastAccessTime; }
             set { SetProperty(ref _lastAccessTime, value); }
+        }
+
+        /// <summary>
+        /// 中身の構成フィンガープリント。移動・変換後も既読判定に使う。未計算なら null。
+        /// </summary>
+        public string? Fingerprint
+        {
+            get { return _fingerprint; }
+            set { SetProperty(ref _fingerprint, value); }
+        }
+
+        /// <summary>
+        /// フィンガープリント計算時のページ数(画像数)。不明なら 0。
+        /// </summary>
+        public int PageCount
+        {
+            get { return _pageCount; }
+            set { SetProperty(ref _pageCount, value); }
         }
 
         public Page ArchivePage => Unit.ArchivePage;
@@ -115,6 +135,8 @@ namespace NeeView
             memento.LastAccessTime = LastAccessTime;
             memento.Page = Unit.Memento.Page;
             memento.Props = Unit.Memento.ToPropertiesString();
+            memento.Fingerprint = Fingerprint;
+            memento.PageCount = PageCount;
             return memento;
         }
     }
@@ -132,5 +154,12 @@ namespace NeeView
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Props { get; set; }
+
+        // 中身の構成フィンガープリント。旧形式の履歴には存在しない。
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Fingerprint { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int PageCount { get; set; }
     }
 }

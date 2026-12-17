@@ -305,7 +305,7 @@ namespace NeeView
                 case "bookmark":
                     return new BooleanSearchValue(IsBookmark() && !IsDirectory);
                 case "history":
-                    return new BooleanSearchValue(BookHistoryCollection.Current.Contains(EntityPath.SimplePath));
+                    return new BooleanSearchValue(BookHistoryCollection.Current.IsRead(EntityPath.SimplePath));
                 default:
                     throw new NotSupportedException($"Not supported SearchProperty: {profile.Name}");
             }
@@ -362,7 +362,7 @@ namespace NeeView
                     _iconOverlay = FolderItemIconOverlay.Disable;
                 else if (Config.Current.Bookshelf.IsVisibleBookmarkMark && BookmarkCollection.Current.Contains(EntityPath.SimplePath))
                     _iconOverlay = FolderItemIconOverlay.Star;
-                else if (Config.Current.Bookshelf.IsVisibleHistoryMark && BookHistoryCollection.Current.Contains(EntityPath.SimplePath))
+                else if (Config.Current.Bookshelf.IsVisibleHistoryMark && BookHistoryCollection.Current.IsRead(EntityPath.SimplePath))
                     _iconOverlay = FolderItemIconOverlay.Checked;
                 else
                     _iconOverlay = FolderItemIconOverlay.None;
